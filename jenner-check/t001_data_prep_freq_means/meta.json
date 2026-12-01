@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_data_prep_freq_means",
+  "source_file": "final analysis.sas",
+  "source_blob_sha": "b803c57da6f02068ca1681f6388372ceed951090",
+  "source_commit": "8c308b273c1cb7142122934edb1337960db2ca91",
+  "notes": "Lines 12-72 of final analysis.sas verbatim (calving-season data prep, PROC FREQ, PROC MEANS); the PROC IMPORT of the private Excel sheet is replaced by a small mock data step in autoexec.sas."
+}

@@ -1,0 +1,167 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* Small mock stand-in for the Excel sheet read by PROC IMPORT in the original script */
+4          data work.methionine;
+5            length Cow_ID 8 Calf_ID 8 year 8 past_16_17 $8 trt $8 sex $1;
+6            format birth_date date9.;
+7            do year = 2020 to 2022;
+8              do cow_id = 1 to 8;
+9                calf_id = 8000 + (year-2020)*10 + cow_id;
+10               trt = ifc(mod(cow_id,2)=0, 'MET', 'CON');
+11               past_16_17 = ifc(cow_id<=4, 'Hay2', 'Hay 1');
+12               sex = ifc(mod(cow_id,3)=0, 'H', ifc(mod(cow_id,3)=1, 'B', 'S'));
+13               birth_date = mdy(2,20,year) + cow_id*3;
+14               if cow_id = 7 then birth_date = .;
+15               Calf_Wean_Wt = 480 + cow_id*4 + (year-2020)*6;
+16               if cow_id = 5 then Calf_Wean_Wt = .;
+17               Dec_BCS = 5 + mod(cow_id,3)*0.5;
+18               PreCalf_BCS = Dec_BCS - 0.3;
+19               PreBreed_BCS = Dec_BCS - 0.2;
+20               BCS = Dec_BCS - 0.1;
+21               output;
+22             end;
+23           end;
+24         run;
+NOTE: DATA WORK.METHIONINE
+
+
+NOTE: The data set WORK.METHIONINE has 24 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+25         data methionine;
+26         set methionine;
+27         if past_16_17='Hay2' then past_16_17='Hay 2';
+28         if birth_date>. and Calf_Wean_Wt>. then weaned=1;
+29         else if birth_date>. and Calf_Wean_Wt=. then weaned=0;
+30         if birth_date=. then weaned=.;
+31         run;
+NOTE: DATA WORK.METHIONINE
+
+
+NOTE: There were 24 observations read from the data set WORK.METHIONINE.
+NOTE: The data set WORK.METHIONINE has 24 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+32         proc sort data=methionine;
+33         by Cow_ID year;
+34         run;
+NOTE: PROC SORT data=WORK.METHIONINE
+
+NOTE: There were 24 observations read from the data set WORK.METHIONINE.
+NOTE: The data set WORK.METHIONINE has 24 observations and 13 variables.
+NOTE: PROC SORT statement used.
+35         proc freq data=methionine;
+36         table year*Past_16_17;
+37         run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+38         proc sort data=methionine;
+39         by year;
+40         run;
+NOTE: PROC SORT data=WORK.METHIONINE
+
+NOTE: There were 24 observations read from the data set WORK.METHIONINE.
+NOTE: The data set WORK.METHIONINE has 24 observations and 13 variables.
+NOTE: PROC SORT statement used.
+41         *determine first day of calving season each year in order to have covariate of dayseason;
+42         data meth2;
+43         set methionine;
+44         if birth_date=. then delete;
+45         run;
+NOTE: DATA WORK.METH2
+
+
+NOTE: There were 24 observations read from the data set WORK.METHIONINE.
+NOTE: The data set WORK.METH2 has 21 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+46         proc sort data=meth2;
+47         by year birth_date;
+48         run;
+NOTE: PROC SORT data=WORK.METH2
+
+NOTE: There were 21 observations read from the data set WORK.METH2.
+NOTE: The data set WORK.METH2 has 21 observations and 13 variables.
+NOTE: PROC SORT statement used.
+49         data first;
+50         keep year first_date;
+51         format first_date date9.;
+52         set meth2;
+53         by year birth_date;
+54         first_date=birth_date;
+55         if first.year then output;
+56         run;
+NOTE: DATA WORK.FIRST
+
+
+NOTE: There were 21 observations read from the data set WORK.METH2.
+NOTE: The data set WORK.FIRST has 3 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+57         *this is the cow data;
+58         data methcow;
+59         merge methionine first;
+60         by year;
+61         dayseason=birth_date-first_date+1;
+62         run;
+NOTE: DATA WORK.METHCOW
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      3 at 61:21   3 at 61:32
+
+NOTE: There were 24 observations read from the data set WORK.METHIONINE.
+NOTE: There were 3 observations read from the data set WORK.FIRST.
+NOTE: The data set WORK.METHCOW has 24 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+63         *this is the calf data;
+64         data meth3;
+65         merge methionine first;
+66         by year;
+67         dayseason=birth_date-first_date+1;
+68         if sex in ('H','B');
+69         chgdeccalv=PreCalf_BCS-Dec_BCS;
+70         chgdecpbrd=PreBreed_BCS-Dec_BCS;
+71         chgdecwn=BCS-Dec_BCS;
+72         if Calf_Wean_Wt > . then calfwn=1;
+73         else calfwn=0;
+74         *recoded this calf to the appropriate gender, since it has carcass data;
+75         if calf_id=8103 then sex='B';
+76         run;
+NOTE: DATA WORK.METH3
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      3 at 67:21   3 at 67:32
+
+NOTE: There were 24 observations read from the data set WORK.METHIONINE.
+NOTE: There were 3 observations read from the data set WORK.FIRST.
+NOTE: The data set WORK.METH3 has 15 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+77         proc sort data=meth3;
+78         by sex;
+79         proc freq data = meth3;
+NOTE: PROC SORT data=WORK.METH3
+
+NOTE: There were 15 observations read from the data set WORK.METH3.
+NOTE: The data set WORK.METH3 has 15 observations and 19 variables.
+NOTE: PROC SORT statement used.
+80         table calfwn*trt;
+81         run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+82         proc means data=meth3;
+83         by sex;
+84         var Calf_Wean_Wt;
+85         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
