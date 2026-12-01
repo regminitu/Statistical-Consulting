@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-01",
+  "_captured_run_id": "r_cc2fb3f1fa8740ce9f88d19acb5765aa",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.METH3 has 15 observations and 19 variables.",
+    "NOTE: PROC FREQ",
+    "NOTE: PROC MEANS"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
